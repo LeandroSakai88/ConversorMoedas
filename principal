@@ -1,0 +1,97 @@
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Scanner;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+public class ConversorDeMoedas {
+
+    private static final String API_KEY = "faaf8abbbb175f05c8b1713c";
+    private static final String API_URL = "https://v6.exchangerate-api.com/v6/" + API_KEY + "/pair";
+
+    private static final Scanner scanner = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        System.out.println("=== CONVERSOR DE MOEDAS ===");
+
+        while (true) {
+            exibirMenu();
+            int opcao = obterOpcao();
+
+            if (opcao == 0) {
+                System.out.println("Encerrando o programa.");
+                break;
+            }
+
+            if (opcao < 1 || opcao > 6) {
+                System.out.println("Opção inválida! Tente novamente.");
+                continue;
+            }
+
+            System.out.print("Digite o valor a ser convertido: ");
+            double valor = scanner.nextDouble();
+
+            String[] moedas = obterParesDeMoedas(opcao);
+            realizarConversao(moedas[0], moedas[1], valor);
+        }
+    }
+
+    private static void exibirMenu() {
+        System.out.println("\nEscolha uma conversão:");
+        System.out.println("1 - USD → BRL");
+        System.out.println("2 - EUR → BRL");
+        System.out.println("3 - GBP → BRL");
+        System.out.println("4 - JPY → BRL");
+        System.out.println("5 - BRL → USD");
+        System.out.println("6 - BRL → EUR");
+        System.out.println("0 - Sair");
+        System.out.print("Sua opção: ");
+    }
+
+    private static int obterOpcao() {
+        while (!scanner.hasNextInt()) {
+            System.out.println("Por favor, digite um número válido.");
+            scanner.next(); // limpa entrada inválida
+        }
+        return scanner.nextInt();
+    }
+
+    private static String[] obterParesDeMoedas(int opcao) {
+        return switch (opcao) {
+            case 1 -> new String[]{"USD", "BRL"};
+            case 2 -> new String[]{"EUR", "BRL"};
+            case 3 -> new String[]{"GBP", "BRL"};
+            case 4 -> new String[]{"JPY", "BRL"};
+            case 5 -> new String[]{"BRL", "USD"};
+            case 6 -> new String[]{"BRL", "EUR"};
+            default -> new String[]{"USD", "BRL"};
+        };
+    }
+
+    private static void realizarConversao(String de, String para, double valor) {
+        try {
+            String urlCompleta = API_URL + "/" + de + "/" + para + "/" + valor;
+            URL url = new URL(urlCompleta);
+            HttpURLConnection conexao = (HttpURLConnection) url.openConnection();
+            conexao.setRequestMethod("GET");
+
+            BufferedReader leitor = new BufferedReader(new InputStreamReader(conexao.getInputStream()));
+            JsonObject respostaJson = JsonParser.parseReader(leitor).getAsJsonObject();
+            leitor.close();
+
+            if (respostaJson.has("conversion_result") && !respostaJson.get("conversion_result").isJsonNull()) {
+                double resultado = respostaJson.get("conversion_result").getAsDouble();
+                System.out.printf("Resultado: %.2f %s = %.2f %s\n", valor, de, resultado, para);
+            } else {
+                System.out.println("Erro na conversão. Resposta da API:");
+                System.out.println(respostaJson);
+            }
+
+        } catch (Exception e) {
+            System.out.println("Erro ao acessar a API: " + e.getMessage());
+        }
+    }
+}
